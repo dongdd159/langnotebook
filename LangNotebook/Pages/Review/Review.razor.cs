@@ -2,6 +2,7 @@
 using LangNotebook.Helper;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace LangNotebook.Pages.Review;
 
@@ -29,6 +30,8 @@ public partial class Review : IDisposable
     private DateTime _cardShownUtc = DateTime.UtcNow;
     private DateTime _sessionStartUtc = DateTime.UtcNow;
     private int _elapsedSeconds;
+    private Service.SchedulerOptions _options = Service.SchedulerOptions.Default;
+    private bool _notifyingFromGrade;
     private int _dueCount;
     private int _newCount;
     private readonly Random _random = new();
@@ -44,6 +47,7 @@ public partial class Review : IDisposable
     {
         var settings = await SettingsSvc.GetAsync();
         _direction = settings.DefaultDirection;
+        _options = Service.SchedulerOptions.From(settings);
         await LoadAsync();
     }
 
@@ -83,6 +87,7 @@ public partial class Review : IDisposable
     private async Task StartAsync()
     {
         var settings = await SettingsSvc.GetAsync();
+        _options = Service.SchedulerOptions.From(settings);
         _filter.NotebookId = State.ActiveNotebookId;
         _queue = await Reviews.BuildSessionAsync(_scope, _filter, settings, _includeNew);
         if (_queue.Count == 0)
@@ -152,7 +157,16 @@ public partial class Review : IDisposable
         _index++;
         ShowCard();
         await LoadAsync();
-        State.NotifyChanged();
+        // Grading tells the rest of the app to refresh its counts. This page hears it too, and must keep its session.
+        _notifyingFromGrade = true;
+        try
+        {
+            State.NotifyChanged();
+        }
+        finally
+        {
+            _notifyingFromGrade = false;
+        }
     }
 
     private void FinishSession()
@@ -201,14 +215,19 @@ public partial class Review : IDisposable
     
     private async Task OnTagChanged(ChangeEventArgs args) => _filter.Tag = args.Value?.ToString() ?? string.Empty;
 
-    private void OnStateChanged() => InvokeAsync(async () =>
+    // The app state changed from somewhere else (for example another notebook was selected): leave any session
+    // and show the setup screen. Event handlers run synchronously, so the flag is read before anything awaits.
+    private void OnStateChanged()
     {
-        if (_phase == Phase.Setup)
+        var keepSession = _notifyingFromGrade;
+        InvokeAsync(async () =>
         {
+            if (!keepSession)
+                ResetToSetup();
             await LoadAsync();
             StateHasChanged();
-        }
-    });
+        });
+    }
 
     public void Dispose() => State.Changed -= OnStateChanged;
 }

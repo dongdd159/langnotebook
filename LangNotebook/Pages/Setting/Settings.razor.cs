@@ -7,6 +7,7 @@ namespace LangNotebook.Pages.Setting;
 public partial class Settings : ComponentBase
 {
     private Models.AppSettings _settings = new();
+    private bool _rebuilding;
     private bool _replaceOnImport = true;
     private string _importMessage = string.Empty;
 
@@ -40,12 +41,18 @@ public partial class Settings : ComponentBase
         [("light", "Light"), ("dark", "Dark"), ("system", "System")];
 
     private string _themeChoice = "system";
+    private string _languageChoice = "en";
+
+    // Names are shown in their own language whichever language is active.
+    private static readonly (string Value, string Label)[] LanguageChoices =
+        [("en", "English"), ("vi", "Tiếng Việt")];
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
             return;
         _themeChoice = await JS.InvokeAsync<string>("langTheme.stored");
+        _languageChoice = await JS.InvokeAsync<string>("langI18n.get");
         StateHasChanged();
     }
 
@@ -54,8 +61,13 @@ public partial class Settings : ComponentBase
         if (choice == "system")
             await JS.InvokeAsync<string>("langTheme.useSystem");
         else
-            await JS.InvokeAsync<string>("langTheme.set", choice);
+            await JS.InvokeAsync<string>("langTheme.set", [choice]);
         _themeChoice = choice;
+    }
+
+    private async Task SetLanguageAsync(string code)
+    {
+        _languageChoice = await JS.InvokeAsync<string>("langI18n.set", [code]);
     }
 
     private void OnAiProviderChanged(ChangeEventArgs args) =>
@@ -94,6 +106,31 @@ public partial class Settings : ComponentBase
     {
         if (int.TryParse(args.Value?.ToString(), out var value))
             _settings.DefaultDirection = (Models.ReviewDirection)value;
+    }
+
+    private int RetentionPercent => (int)Math.Round(_settings.DesiredRetention * 100);
+
+    private void OnRetentionChanged(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var percent))
+            _settings.DesiredRetention = Math.Clamp(percent, 70, 97) / 100.0;
+    }
+
+    private async Task RebuildFsrsAsync()
+    {
+        _rebuilding = true;
+        try
+        {
+            // The recalculation reads the saved retention, so save the form first.
+            await SettingsSvc.SaveAsync(_settings);
+            var count = await Reviews.RebuildFsrsAsync();
+            State.ShowSuccess($"Recalculated {count} cards from your review history.");
+            State.NotifyChanged();
+        }
+        finally
+        {
+            _rebuilding = false;
+        }
     }
 
     private void OnReplaceChanged(ChangeEventArgs args) => _replaceOnImport = args.Value is bool b && b;

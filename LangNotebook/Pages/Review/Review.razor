@@ -6,6 +6,7 @@
 @inject SettingsService SettingsSvc
 @inject ReviewService Reviews
 @inject LibraryService Library
+@inject IJSRuntime JS
 
 <PageTitle>Review · Language Notebook</PageTitle>
 
@@ -205,11 +206,11 @@
                                         @(gradeIndex + 1)
                                     </kbd>
                                     <span class="text-sm font-semibold">
-                                        @SrsScheduler.GradeLabel(grade)
+                                        @ReviewScheduler.GradeLabel(grade)
                                     </span>
                                 </span>
                                 <span class="text-xs font-normal opacity-75">
-                                    @SrsScheduler.PreviewLabel(_current.Item, grade, DateTime.UtcNow)
+                                    @ReviewScheduler.PreviewLabel(_current.Item, grade, DateTime.UtcNow, _options)
                                 </span>
                             </button>
                         }

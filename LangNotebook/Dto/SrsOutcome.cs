@@ -1,8 +1,9 @@
 ﻿namespace LangNotebook.Dto;
 
 public readonly record struct SrsOutcome(
-    double EaseFactor,
     int IntervalDays,
     int Repetitions,
     int Lapses,
-    DateTime DueUtc);
+    DateTime DueUtc,
+    double Stability,
+    double Difficulty);

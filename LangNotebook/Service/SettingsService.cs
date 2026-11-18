@@ -35,6 +35,7 @@ public class SettingsService(
                 existing.ActiveNotebookId = settings.ActiveNotebookId;
                 existing.WeeklyWritingGoal = settings.WeeklyWritingGoal;
                 existing.DisplayName = settings.DisplayName;
+                existing.DesiredRetention = settings.DesiredRetention;
             }
             await db.SaveChangesAsync();
         }
