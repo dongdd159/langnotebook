@@ -6,10 +6,11 @@
 window.langI18n = (function () {
     'use strict';
     var STORAGE_KEY = 'langUi';
-    var LANGUAGES = ['en', 'vi'];
+    var LANGUAGES = ['en', 'vi', 'de'];
     var ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt'];
     var SKIP = 'script,style,textarea,noscript,[translate="no"]';
     var MONTHS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
+    var GERMAN_MONTHS = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
 
     var lang = 'en';
     try {
@@ -35,16 +36,23 @@ window.langI18n = (function () {
     function loadDictionary() {
         exact = {};
         templates = [];
-        var entries = lang === 'vi' ? window.langI18nVi : null;
+        var entries = { vi: window.langI18nVi, de: window.langI18nDe }[lang];
         if (!entries) return;
         entries.forEach(function (entry) {
             var key = normalise(entry[0]);
-            if (/\{\d\}/.test(key)) {
-                var pattern = key.split(/(\{\d\})/).map(function (part) {
+            if (/\{\d(?::t)?\}/.test(key)) {
+                // "{0}" matches any value and passes it through. "{0:t}" also translates the value when it has
+                // an entry of its own (a date such as "Today at 21:14"); user text must never use it.
+                var translateValue = {};
+                var pattern = key.split(/(\{\d(?::t)?\})/).map(function (part) {
+                    var placeholder = /^\{(\d)(:t)?\}$/.exec(part);
+                    if (!placeholder) return escapeRegex(part);
+                    translateValue[placeholder[1]] = !!placeholder[2];
                     // A value never spans a " · " separator, so "A · {0} reviews" is split into parts instead.
-                    return /^\{\d\}$/.test(part) ? '([^\u00b7]+?)' : escapeRegex(part);
+                    return '([^\u00b7]+?)';
                 }).join('');
-                templates.push({ re: new RegExp('^' + pattern + '$'), out: entry[1], size: key.replace(/\{\d\}/g, '').length });
+                templates.push({ re: new RegExp('^' + pattern + '$'), out: entry[1], translateValue: translateValue,
+                    size: key.replace(/\{\d(?::t)?\}/g, '').length });
             } else {
                 exact[key] = entry[1];
             }
@@ -53,21 +61,34 @@ window.langI18n = (function () {
         templates.sort(function (a, b) { return b.size - a.size; });
     }
 
+    var nested = false;
+
     function lookup(core) {
         var key = normalise(core);
         if (Object.prototype.hasOwnProperty.call(exact, key)) return exact[key];
         for (var i = 0; i < templates.length; i++) {
-            var match = templates[i].re.exec(key);
-            if (match) return templates[i].out.replace(/\{(\d)\}/g, function (_, n) { return match[+n + 1]; });
+            var template = templates[i];
+            var match = template.re.exec(key);
+            if (!match) continue;
+            return template.out.replace(/\{(\d)\}/g, function (_, n) {
+                var value = match[+n + 1];
+                if (!template.translateValue[n] || nested) return value;
+                nested = true;
+                var inner = lookup(value);
+                nested = false;
+                return inner === null ? value : inner;
+            });
         }
         return null;
     }
 
-    // "Nov 17" -> "17 thg 11", "Nov 17, 2026" -> "17 thg 11, 2026"
+    // Vietnamese: "Nov 17" -> "17 thg 11", "Nov 17, 2026" -> "17 thg 11, 2026".
+    // German:     "Nov 17" -> "17. Nov.",  "Nov 17, 2026" -> "17. Nov. 2026".
     function localiseDates(text) {
-        if (lang !== 'vi') return text;
+        if (lang !== 'vi' && lang !== 'de') return text;
         return text.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\b(, (\d{4}))?/g,
             function (_, month, day, _y, year) {
+                if (lang === 'de') return day + '. ' + GERMAN_MONTHS[MONTHS[month] - 1] + (year ? ' ' + year : '');
                 return day + ' thg ' + MONTHS[month] + (year ? ', ' + year : '');
             });
     }
