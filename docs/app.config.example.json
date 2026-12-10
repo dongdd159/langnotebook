@@ -20,71 +20,82 @@
         "protocol": "anthropic",
         "endpoint": "https://api.anthropic.com/v1/messages",
         "defaultModel": "claude-opus-5-5",
-        "modelHint": "claude-opus-5-5"
+        "modelHint": "claude-opus-5-5",
+        "keyUrl": "https://console.anthropic.com/settings/keys"
       },
       {
         "id": "openai",
         "name": "OpenAI",
         "protocol": "openai",
         "endpoint": "https://api.openai.com/v1/chat/completions",
-        "defaultModel": "",
-        "modelHint": "gpt-5"
+        "defaultModel": "gpt-5",
+        "modelHint": "gpt-5",
+        "keyUrl": "https://platform.openai.com/api-keys"
       },
       {
         "id": "gemini",
         "name": "Google Gemini",
         "protocol": "openai",
         "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-        "defaultModel": "",
-        "modelHint": "gemini-2.5-flash"
+        "defaultModel": "gemini-2.5-flash",
+        "modelHint": "gemini-2.5-flash",
+        "keyUrl": "https://aistudio.google.com/apikey",
+        "freeTier": true
       },
       {
         "id": "openrouter",
         "name": "OpenRouter",
         "protocol": "openai",
         "endpoint": "https://openrouter.ai/api/v1/chat/completions",
-        "defaultModel": "",
-        "modelHint": "openai/gpt-5"
+        "defaultModel": "openai/gpt-5",
+        "modelHint": "openai/gpt-5",
+        "keyUrl": "https://openrouter.ai/keys"
       },
       {
         "id": "groq",
         "name": "Groq",
         "protocol": "openai",
         "endpoint": "https://api.groq.com/openai/v1/chat/completions",
-        "defaultModel": "",
-        "modelHint": "llama-3.3-70b-versatile"
+        "defaultModel": "llama-3.3-70b-versatile",
+        "modelHint": "llama-3.3-70b-versatile",
+        "keyUrl": "https://console.groq.com/keys",
+        "freeTier": true
       },
       {
         "id": "mistral",
         "name": "Mistral",
         "protocol": "openai",
         "endpoint": "https://api.mistral.ai/v1/chat/completions",
-        "defaultModel": "",
-        "modelHint": "mistral-large-latest"
+        "defaultModel": "mistral-large-latest",
+        "modelHint": "mistral-large-latest",
+        "keyUrl": "https://console.mistral.ai/api-keys"
       },
       {
         "id": "deepseek",
         "name": "DeepSeek",
         "protocol": "openai",
         "endpoint": "https://api.deepseek.com/chat/completions",
-        "defaultModel": "",
-        "modelHint": "deepseek-chat"
+        "defaultModel": "deepseek-chat",
+        "modelHint": "deepseek-chat",
+        "keyUrl": "https://platform.deepseek.com/api_keys"
       },
       {
         "id": "xai",
         "name": "xAI (Grok)",
         "protocol": "openai",
         "endpoint": "https://api.x.ai/v1/chat/completions",
-        "defaultModel": "",
-        "modelHint": "grok-4"
+        "defaultModel": "grok-4",
+        "modelHint": "grok-4",
+        "keyUrl": "https://console.x.ai"
       },
       {
         "id": "together",
         "name": "Together AI",
         "protocol": "openai",
         "endpoint": "https://api.together.xyz/v1/chat/completions",
-        "defaultModel": "",
-        "modelHint": "meta-llama/Llama-3.3-70B-Instruct-Turbo"
+        "defaultModel": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+        "modelHint": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+        "keyUrl": "https://api.together.xyz/settings/api-keys"
       },
       {
         "id": "custom",

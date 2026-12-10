@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 
@@ -16,6 +16,12 @@ public partial class Settings : ComponentBase
     private string _aiModel = string.Empty;
     private string _aiBaseUrl = string.Empty;
     private string _apiKeyInput = string.Empty;
+    private bool _keyTesting;
+    private bool _keyTestOk;
+    private string _keyTestMessage = string.Empty;
+
+    private static string FreeTierProviders =>
+        string.Join(", ", Service.AiProviders.All.Where(x => x.FreeTier).Select(x => x.Name));
 
     private Service.AiProvider SelectedProvider => Service.AiProviders.Find(_aiProviderId);
     private bool IsCustomProvider => _aiProviderId == Service.AiProviders.CustomId;
@@ -76,13 +82,42 @@ public partial class Settings : ComponentBase
     private void ShowAiProvider(string providerId)
     {
         _aiProviderId = providerId;
+        _keyTestMessage = string.Empty;
         var profile = _aiSettings.ProfileFor(providerId);
         _aiModel = string.IsNullOrWhiteSpace(profile.Model) ? SelectedProvider.DefaultModel : profile.Model;
         _aiBaseUrl = profile.BaseUrl;
         _apiKeyInput = string.Empty;
     }
 
-    private async Task SaveAiSettingsAsync()
+    private async Task OnKeepKeysChanged(ChangeEventArgs args)
+    {
+        _aiSettings.KeepKeysForSession = args.Value is true;
+        await AiSettings.SaveAsync(_aiSettings);
+    }
+
+    private async Task TestKeyAsync()
+    {
+        _keyTesting = true;
+        _keyTestMessage = string.Empty;
+        try
+        {
+            await PersistAiSettingsAsync();
+            var check = await WritingAi.TestKeyAsync(CancellationToken.None);
+            _keyTestOk = true;
+            _keyTestMessage = $"Key works: {check.ProviderName}, {check.Model}";
+        }
+        catch (Service.AiReviewException ex)
+        {
+            _keyTestOk = false;
+            _keyTestMessage = ex.Message;
+        }
+        finally
+        {
+            _keyTesting = false;
+        }
+    }
+
+    private async Task PersistAiSettingsAsync()
     {
         var profile = _aiSettings.ProfileFor(_aiProviderId);
         profile.Model = _aiModel.Trim();
@@ -92,12 +127,18 @@ public partial class Settings : ComponentBase
         _aiSettings.ProviderId = _aiProviderId;
         await AiSettings.SaveAsync(_aiSettings);
         _apiKeyInput = string.Empty;
+    }
+
+    private async Task SaveAiSettingsAsync()
+    {
+        await PersistAiSettingsAsync();
         State.ShowSuccess("AI settings saved on this device.");
     }
 
     private async Task RemoveApiKeyAsync()
     {
         _aiSettings.ProfileFor(_aiProviderId).ApiKey = string.Empty;
+        _keyTestMessage = string.Empty;
         await AiSettings.SaveAsync(_aiSettings);
         State.ShowSuccess("API key removed.");
     }

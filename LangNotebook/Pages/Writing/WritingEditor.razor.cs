@@ -3,6 +3,7 @@ using LangNotebook.Helper;
 using LangNotebook.Models;
 using LangNotebook.Service;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace LangNotebook.Pages.Writing;
 
@@ -26,6 +27,11 @@ public partial class WritingEditor : ComponentBase
     private AiReviewException? _aiError;
     private bool _aiBusy;
     private CancellationTokenSource? _aiCts;
+    private bool _aiQuickFix;
+    private bool _aiNoticeOpen;
+    private AiDestination? _aiDestination;
+    private AiCostEstimate? _aiEstimate;
+    private string _aiEstimateKey = string.Empty;
 
     private bool CanEvaluate => !_aiBusy && !string.IsNullOrWhiteSpace(_piece.Content);
 
@@ -77,6 +83,20 @@ public partial class WritingEditor : ComponentBase
         if (firstRender)
             StartTimer();
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var before = _aiEstimateKey;
+        await RefreshAiEstimateAsync();
+        if (_aiEstimateKey != before)
+            StateHasChanged();
+    }
+
+    private string AiEstimateText => _aiEstimate is null
+        ? string.Empty
+        : _aiEstimate.Dollars is { } dollars
+            ? $"about {_aiEstimate.InputTokens + _aiEstimate.OutputTokens:N0} tokens, roughly {(dollars * 100m < 0.1m ? "less than 0.1" : (dollars * 100m).ToString("0.#"))} cent"
+            : $"about {_aiEstimate.InputTokens + _aiEstimate.OutputTokens:N0} tokens";
 
     private void StartTimer()
     {
@@ -160,23 +180,87 @@ public partial class WritingEditor : ComponentBase
         await SaveAsync();
     }
 
-    private async Task EvaluateWithAiAsync()
+    private async Task<string> FeedbackLanguageAsync()
+    {
+        var code = await JS.InvokeAsync<string>("langI18n.get");
+        return code switch { "vi" => "Vietnamese", "de" => "German", _ => "English" };
+    }
+
+    private AiReviewRequest BuildAiRequest(string language) => new(
+        _piece.Content,
+        _piece.TargetWordCount,
+        _targetTerms,
+        _prompt?.Title,
+        _prompt?.PromptText,
+        _prompt?.Level.ToString(),
+        language,
+        _aiQuickFix);
+
+    // Refreshes the "about N tokens" line only when the article or the mode changed.
+    private async Task RefreshAiEstimateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_piece.Content))
+        {
+            _aiEstimate = null;
+            return;
+        }
+        var key = $"{_aiQuickFix}|{_piece.Content.Length}|{_piece.Content.GetHashCode()}";
+        if (key == _aiEstimateKey)
+            return;
+        _aiEstimateKey = key;
+        _aiEstimate = await WritingAi.EstimateAsync(BuildAiRequest("English"));
+    }
+
+    private async Task SetAiModeAsync(bool quickFix)
+    {
+        _aiQuickFix = quickFix;
+        await RefreshAiEstimateAsync();
+    }
+
+    // Reviews the article. Without "force" an article that has not changed since its last review (same mode and
+    // feedback language) is not sent again: the saved review is shown instead.
+    private Task EvaluateWithAiAsync() => EvaluateAiAsync(force: false);
+
+    private async Task EvaluateAiAsync(bool force)
     {
         if (!CanEvaluate)
             return;
+        var language = await FeedbackLanguageAsync();
+        if (!force && _aiReview is not null && _aiReview.SourceText == _piece.Content
+            && _aiReview.QuickFix == _aiQuickFix && _aiReview.Language == language)
+        {
+            State.ShowSuccess("The article hasn't changed since the last review, so it wasn't sent again.");
+            return;
+        }
+        if (!await AiSettingsStore.NoticeAcceptedAsync())
+        {
+            _aiDestination = await WritingAi.DescribeDestinationAsync();
+            _aiNoticeOpen = true;
+            return;
+        }
+        await RunAiReviewAsync(language);
+    }
+
+    private void OnAiNoticeVisibleChanged(bool visible) => _aiNoticeOpen = visible;
+
+    private Task ReEvaluateWithAiAsync() => EvaluateAiAsync(force: true);
+
+    private async Task AcceptAiNoticeAsync()
+    {
+        await AiSettingsStore.AcceptNoticeAsync();
+        _aiNoticeOpen = false;
+        await RunAiReviewAsync(await FeedbackLanguageAsync());
+    }
+
+    private async Task RunAiReviewAsync(string language)
+    {
         _aiBusy = true;
         _aiError = null;
         using var cts = new CancellationTokenSource();
         _aiCts = cts;
         try
         {
-            _aiReview = await WritingAi.ReviewAsync(new AiReviewRequest(
-                _piece.Content,
-                _piece.TargetWordCount,
-                _targetTerms,
-                _prompt?.Title,
-                _prompt?.PromptText,
-                _prompt?.Level.ToString()), cts.Token);
+            _aiReview = await WritingAi.ReviewAsync(BuildAiRequest(language), cts.Token);
             _aiBusy = false;
             await SaveAsync();
         }

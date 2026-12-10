@@ -1,4 +1,4 @@
-@using LangNotebook.Components
+﻿@using LangNotebook.Components
 @using LangNotebook.Dto
 @using LangNotebook.Helper
 @using LangNotebook.Service
@@ -71,6 +71,15 @@
     }
     else if (Review is not null)
     {
+        if (Review.QuickFix)
+        {
+            <div class="mt-4 nt-card p-4">
+                <span class="text-xs font-medium text-mute">Fix mistakes only</span>
+                <p class="m-0 mt-1 break-words text-sm text-ink">@Review.Summary</p>
+            </div>
+        }
+        else
+        {
         <div class="mt-4 grid grid-cols-1 gap-6 nt-card p-4 sm:p-6 md:grid-cols-[240px_minmax(0,1fr)]">
             <div class="min-w-0">
                 <span class="text-xs font-medium text-mute">Overall score</span>
@@ -125,6 +134,8 @@
                 </ul>
             </div>
         </div>
+
+        }
 
         <div class="mt-4 nt-card overflow-hidden">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-index px-4 py-3">

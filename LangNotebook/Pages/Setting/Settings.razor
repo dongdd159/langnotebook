@@ -7,6 +7,7 @@
 @inject ReviewService Reviews
 @inject BackupService Backup
 @inject AiSettingsStore AiSettings
+@inject WritingAiService WritingAi
 @inject IJSRuntime JS
 
 <PageTitle>Settings · Language Notebook</PageTitle>
@@ -194,6 +195,30 @@
                 Evaluating an article sends its text to the provider you choose, using your key, and usage is billed
                 to your account there. Keys stay in this browser and are never included in backups.
             </p>
+            <div class="mt-3 rounded-nt border border-line bg-hov p-3 text-sm text-ink">
+                <h3 class="m-0 text-sm font-semibold">How to get a key</h3>
+                <ol class="m-0 mt-1.5 list-decimal pl-5 text-mute">
+                    <li>
+                        @if (SelectedProvider.KeyUrl.Length > 0)
+                        {
+                            <a class="text-nt-accent underline" href="@SelectedProvider.KeyUrl" target="_blank"
+                               rel="noopener noreferrer">Open the key page</a>
+                        }
+                        else
+                        {
+                            <span>Open your provider's website and sign in</span>
+                        }
+                    </li>
+                    <li>Create a new API key and copy it</li>
+                    <li>Paste it below, press Save, then Test key</li>
+                </ol>
+                @if (FreeTierProviders.Length > 0)
+                {
+                    <p class="m-0 mt-2 text-xs text-mute">
+                        Providers with a free tier, enough to try this feature: <span class="text-ink">@FreeTierProviders</span>
+                    </p>
+                }
+            </div>
             <div class="mt-3 border-t border-line">
                 <label
                     class="flex flex-col gap-1.5 border-b border-line py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
@@ -229,16 +254,6 @@
                 <label
                     class="flex flex-col gap-1.5 border-b border-line py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
                     <span class="min-w-0">
-                        <span class="block text-sm text-ink">Model</span>
-                        <span class="block text-xs text-mute">The exact model ID from your provider</span>
-                    </span>
-                    <input class="nt-input sm:w-56" autocomplete="off" spellcheck="false"
-                           placeholder="@SelectedProvider.ModelHint"
-                           @bind="_aiModel" @bind:event="oninput"/>
-                </label>
-                <label
-                    class="flex flex-col gap-1.5 border-b border-line py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-                    <span class="min-w-0">
                         <span class="block text-sm text-ink">API key</span>
                         <span class="block text-xs text-mute">@ApiKeyStatus</span>
                     </span>
@@ -246,12 +261,45 @@
                            placeholder="@(HasSavedApiKey ? "Enter a new key to replace it" : "Paste your API key")"
                            @bind="_apiKeyInput" @bind:event="oninput"/>
                 </label>
+                <details class="border-b border-line py-3" open="@IsCustomProvider">
+                    <summary class="cursor-pointer text-sm text-ink">Advanced</summary>
+                    <div class="mt-2">
+                <label
+                    class="flex flex-col gap-1.5 border-b border-line py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+                    <span class="min-w-0">
+                        <span class="block text-sm text-ink">Model</span>
+                        <span class="block text-xs text-mute">Leave as is unless you need a specific model</span>
+                    </span>
+                    <input class="nt-input sm:w-56" autocomplete="off" spellcheck="false"
+                           placeholder="@SelectedProvider.ModelHint"
+                           @bind="_aiModel" @bind:event="oninput"/>
+                </label>
+                    </div>
+                </details>
+                <label class="flex items-start gap-2.5 border-b border-line py-3 text-sm text-ink">
+                    <input type="checkbox" class="mt-0.5" checked="@_aiSettings.KeepKeysForSession"
+                           @onchange="OnKeepKeysChanged"/>
+                    <span class="min-w-0">
+                        Keep keys only for this session
+                        <span class="block text-xs text-mute">
+                            Keys are forgotten when you close the tab, so nothing is left on this device. You will paste
+                            the key again next time.
+                        </span>
+                    </span>
+                </label>
             </div>
-            <div class="mt-4 flex justify-end gap-2">
+            @if (_keyTestMessage.Length > 0)
+            {
+                <p class="m-0 mt-3 text-sm @(_keyTestOk ? "text-[color:var(--diff-added)]" : "text-[color:var(--tag-2-fg)]")"
+                   role="status">@_keyTestMessage</p>
+            }
+            <div class="mt-4 flex flex-wrap justify-end gap-2">
                 @if (HasSavedApiKey)
                 {
                     <button type="button" class="nt-btn" @onclick="RemoveApiKeyAsync">Remove key</button>
                 }
+                <button type="button" class="nt-btn" disabled="@(!CanSaveAiSettings || _keyTesting)"
+                        @onclick="TestKeyAsync">@(_keyTesting ? "Testing…" : "Test key")</button>
                 <button type="button" class="nt-btn nt-btn-primary" disabled="@(!CanSaveAiSettings)"
                         @onclick="SaveAiSettingsAsync">Save AI settings</button>
             </div>

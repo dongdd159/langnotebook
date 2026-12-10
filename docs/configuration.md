@@ -19,7 +19,7 @@ built-in ones. A broken `ai` section is reported in the browser console and the 
 |---|---|---|---|
 | `cloud.dropbox`, `cloud.google` | `clientId` | empty (not set up) | `wwwroot/js/cloud.js` |
 | `ai.anthropic` | `apiVersion`, `betaHeader` | built in | `Service/WritingAiService.cs` |
-| `ai.providers[]` | `id`, `name`, `protocol` (`anthropic` or `openai`), `endpoint`, `defaultModel`, `modelHint`, `keyRequired` | the ten providers listed in `CreateDefaults` | `Service/AiProviders.cs`, AI settings |
+| `ai.providers[]` | `id`, `name`, `protocol` (`anthropic` or `openai`), `endpoint`, `defaultModel`, `modelHint`, `keyRequired`, `keyUrl` (link to the key page), `freeTier`, `inputPricePerMillion` and `outputPricePerMillion` (USD per million tokens; 0 hides the dollar estimate) | the ten providers listed in `CreateDefaults` | `Service/AiProviders.cs`, AI settings |
 
 If you give an `ai.providers` list it replaces the whole built-in list, and it must keep the `anthropic` and `custom`
 entries (the code refers to them by id). Every endpoint has to answer a browser CORS preflight, because the app has no

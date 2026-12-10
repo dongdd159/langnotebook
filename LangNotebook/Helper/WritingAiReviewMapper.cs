@@ -33,7 +33,7 @@ public sealed class AiChangePayload
 public sealed class AiReviewPayload
 {
     [JsonPropertyName("summary")] public string Summary { get; set; } = string.Empty;
-    [JsonPropertyName("criteria")] public AiCriteriaPayload Criteria { get; set; } = new();
+    [JsonPropertyName("criteria")] public AiCriteriaPayload? Criteria { get; set; }
     [JsonPropertyName("strengths")] public List<string> Strengths { get; set; } = new();
     [JsonPropertyName("improvements")] public List<string> Improvements { get; set; } = new();
     [JsonPropertyName("changes")] public List<AiChangePayload> Changes { get; set; } = new();
@@ -47,7 +47,7 @@ internal partial class AiJsonContext : JsonSerializerContext
 
 public static class WritingAiReviewMapper
 {
-    public static WritingAiReview FromModelJson(string json, string sourceText)
+    public static WritingAiReview FromModelJson(string json, string sourceText, bool quickFix = false)
     {
         var payload = JsonSerializer.Deserialize(ExtractJsonObject(json), AiJsonContext.Default.AiReviewPayload)
                       ?? throw new JsonException("The review was empty.");
@@ -56,13 +56,16 @@ public static class WritingAiReviewMapper
         {
             SourceText = sourceText,
             Summary = payload.Summary,
-            Criteria =
-            [
-                ToCriterion("Task fulfillment", payload.Criteria.Task),
-                ToCriterion("Coherence & layout", payload.Criteria.Coherence),
-                ToCriterion("Vocabulary", payload.Criteria.Vocabulary),
-                ToCriterion("Grammar", payload.Criteria.Grammar)
-            ],
+            QuickFix = quickFix || payload.Criteria is null,
+            Criteria = payload.Criteria is null
+                ? []
+                :
+                [
+                    ToCriterion("Task fulfillment", payload.Criteria.Task),
+                    ToCriterion("Coherence & layout", payload.Criteria.Coherence),
+                    ToCriterion("Vocabulary", payload.Criteria.Vocabulary),
+                    ToCriterion("Grammar", payload.Criteria.Grammar)
+                ],
             Strengths = payload.Strengths ?? [],
             Improvements = payload.Improvements ?? [],
             Changes = changes,

@@ -65,15 +65,15 @@ public sealed class AiConfig
         Anthropic = new AnthropicConfig { ApiVersion = "2026-10-21", BetaHeader = "server-side-fallback-2026-07-01" },
         Providers =
         [
-            new() { Id = "anthropic", Name = "Anthropic (Claude)", Protocol = "anthropic", Endpoint = "https://api.anthropic.com/v1/messages", DefaultModel = "claude-opus-5-5", ModelHint = "claude-opus-5-5" },
-            new() { Id = "openai", Name = "OpenAI", Protocol = "openai", Endpoint = "https://api.openai.com/v1/chat/completions", DefaultModel = "", ModelHint = "gpt-5" },
-            new() { Id = "gemini", Name = "Google Gemini", Protocol = "openai", Endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", DefaultModel = "", ModelHint = "gemini-2.5-flash" },
-            new() { Id = "openrouter", Name = "OpenRouter", Protocol = "openai", Endpoint = "https://openrouter.ai/api/v1/chat/completions", DefaultModel = "", ModelHint = "openai/gpt-5" },
-            new() { Id = "groq", Name = "Groq", Protocol = "openai", Endpoint = "https://api.groq.com/openai/v1/chat/completions", DefaultModel = "", ModelHint = "llama-3.3-70b-versatile" },
-            new() { Id = "mistral", Name = "Mistral", Protocol = "openai", Endpoint = "https://api.mistral.ai/v1/chat/completions", DefaultModel = "", ModelHint = "mistral-large-latest" },
-            new() { Id = "deepseek", Name = "DeepSeek", Protocol = "openai", Endpoint = "https://api.deepseek.com/chat/completions", DefaultModel = "", ModelHint = "deepseek-chat" },
-            new() { Id = "xai", Name = "xAI (Grok)", Protocol = "openai", Endpoint = "https://api.x.ai/v1/chat/completions", DefaultModel = "", ModelHint = "grok-4" },
-            new() { Id = "together", Name = "Together AI", Protocol = "openai", Endpoint = "https://api.together.xyz/v1/chat/completions", DefaultModel = "", ModelHint = "meta-llama/Llama-3.3-70B-Instruct-Turbo" },
+            new() { Id = "anthropic", Name = "Anthropic (Claude)", Protocol = "anthropic", Endpoint = "https://api.anthropic.com/v1/messages", DefaultModel = "claude-opus-5-5", ModelHint = "claude-opus-5-5", KeyUrl = "https://console.anthropic.com/settings/keys" },
+            new() { Id = "openai", Name = "OpenAI", Protocol = "openai", Endpoint = "https://api.openai.com/v1/chat/completions", DefaultModel = "gpt-5", ModelHint = "gpt-5", KeyUrl = "https://platform.openai.com/api-keys" },
+            new() { Id = "gemini", Name = "Google Gemini", Protocol = "openai", Endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", DefaultModel = "gemini-2.5-flash", ModelHint = "gemini-2.5-flash", KeyUrl = "https://aistudio.google.com/apikey", FreeTier = true },
+            new() { Id = "openrouter", Name = "OpenRouter", Protocol = "openai", Endpoint = "https://openrouter.ai/api/v1/chat/completions", DefaultModel = "openai/gpt-5", ModelHint = "openai/gpt-5", KeyUrl = "https://openrouter.ai/keys" },
+            new() { Id = "groq", Name = "Groq", Protocol = "openai", Endpoint = "https://api.groq.com/openai/v1/chat/completions", DefaultModel = "llama-3.3-70b-versatile", ModelHint = "llama-3.3-70b-versatile", KeyUrl = "https://console.groq.com/keys", FreeTier = true },
+            new() { Id = "mistral", Name = "Mistral", Protocol = "openai", Endpoint = "https://api.mistral.ai/v1/chat/completions", DefaultModel = "mistral-large-latest", ModelHint = "mistral-large-latest", KeyUrl = "https://console.mistral.ai/api-keys" },
+            new() { Id = "deepseek", Name = "DeepSeek", Protocol = "openai", Endpoint = "https://api.deepseek.com/chat/completions", DefaultModel = "deepseek-chat", ModelHint = "deepseek-chat", KeyUrl = "https://platform.deepseek.com/api_keys" },
+            new() { Id = "xai", Name = "xAI (Grok)", Protocol = "openai", Endpoint = "https://api.x.ai/v1/chat/completions", DefaultModel = "grok-4", ModelHint = "grok-4", KeyUrl = "https://console.x.ai" },
+            new() { Id = "together", Name = "Together AI", Protocol = "openai", Endpoint = "https://api.together.xyz/v1/chat/completions", DefaultModel = "meta-llama/Llama-3.3-70B-Instruct-Turbo", ModelHint = "meta-llama/Llama-3.3-70B-Instruct-Turbo", KeyUrl = "https://api.together.xyz/settings/api-keys" },
             new() { Id = "custom", Name = "Custom endpoint", Protocol = "openai", Endpoint = "", DefaultModel = "", ModelHint = "the model name your server expects", KeyRequired = false }
         ]
     };
@@ -108,6 +108,17 @@ public sealed class AiProviderConfig
     public string DefaultModel { get; set; } = string.Empty;
     public string ModelHint { get; set; } = string.Empty;
     public bool KeyRequired { get; set; } = true;
+
+    /// <summary>The provider's page for creating an API key; shown as a link in Settings.</summary>
+    public string KeyUrl { get; set; } = string.Empty;
+
+    /// <summary>True when the provider offers a free tier that is enough to try the app.</summary>
+    public bool FreeTier { get; set; }
+
+    /// <summary>Optional prices in US dollars per million tokens. 0 means unknown, and then no dollar estimate is shown.</summary>
+    public decimal InputPricePerMillion { get; set; }
+
+    public decimal OutputPricePerMillion { get; set; }
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true,

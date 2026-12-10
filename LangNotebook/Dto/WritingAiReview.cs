@@ -35,6 +35,12 @@ public sealed class WritingAiReview
     // The exact text that was reviewed. Change offsets are relative to this, not to the editor.
     public string SourceText { get; set; } = string.Empty;
     public string Summary { get; set; } = string.Empty;
+
+    // True for a "quick fix" review: no score or criteria, only the corrections.
+    public bool QuickFix { get; set; }
+
+    // The language the feedback was written in, so a review is not reused after the interface language changes.
+    public string Language { get; set; } = string.Empty;
     public List<WritingAiCriterion> Criteria { get; set; } = new();
     public List<string> Strengths { get; set; } = new();
     public List<string> Improvements { get; set; } = new();

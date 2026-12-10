@@ -8,6 +8,8 @@
 @inject WritingService Writings
 @inject LibraryService Library
 @inject WritingAiService WritingAi
+@inject AiSettingsStore AiSettingsStore
+@inject IJSRuntime JS
 @inject NavigationManager Nav
 
 <PageTitle>@(_piece.Id == 0 ? "New article" : _piece.DisplayTitle) · Writing Practice</PageTitle>
@@ -275,7 +277,7 @@
     {
         <WritingAiReviewPanel Review="_aiReview" IsBusy="_aiBusy" Error="_aiError" CanEvaluate="CanEvaluate"
                               IsStale="@(_aiReview is not null && _aiReview.SourceText != _piece.Content)"
-                              OnEvaluate="EvaluateWithAiAsync" OnApply="ApplyAiChanges"
+                              OnEvaluate="ReEvaluateWithAiAsync" OnApply="ApplyAiChanges"
                               OnDecisionChanged="() => StateHasChanged()"/>
     }
     else
@@ -295,6 +297,15 @@
                     </p>
                 </div>
                 <div class="flex flex-col items-start gap-1">
+                    <div class="flex gap-0.5 rounded-nt bg-hov p-0.5" role="group" aria-label="Review mode">
+                        <button type="button" class="h-6 cursor-pointer rounded-nt border-0 px-2.5 text-xs font-medium @(!_aiQuickFix ? "bg-nt-bg text-ink shadow-card" : "bg-transparent text-mute")" aria-pressed="@(!_aiQuickFix)"
+                                @onclick="() => SetAiModeAsync(false)">Full review</button>
+                        <button type="button" class="h-6 cursor-pointer rounded-nt border-0 px-2.5 text-xs font-medium @(_aiQuickFix ? "bg-nt-bg text-ink shadow-card" : "bg-transparent text-mute")" aria-pressed="@_aiQuickFix"
+                                @onclick="() => SetAiModeAsync(true)">Fix mistakes only</button>
+                    </div>
+                    <span class="text-xs text-mute">
+                        @(_aiQuickFix ? "Faster and cheaper: corrections only, no score." : "Four criteria with a score, strengths and corrections.")
+                    </span>
                     <button type="button" class="nt-btn nt-btn-primary h-10! px-4!" disabled="@(!CanEvaluate)"
                             @onclick="EvaluateWithAiAsync">
                         <Icon Name="ai" Size="14"/> Evaluate article
@@ -303,9 +314,28 @@
                     {
                         <span class="text-xs text-mute">Write something first.</span>
                     }
+                    else if (AiEstimateText.Length > 0)
+                    {
+                        <span class="text-xs text-mute">Estimated size: @AiEstimateText</span>
+                    }
                 </div>
             </div>
         </section>
     }
 
 </div>
+
+<Modal Visible="_aiNoticeOpen" VisibleChanged="OnAiNoticeVisibleChanged" Title="Before your first AI review">
+    <p class="m-0 text-sm text-ink">This is what happens when you review an article:</p>
+    <ul class="m-0 mt-2 list-disc pl-5 text-sm text-mute">
+        <li>The article text, its brief and your target words are sent from this browser straight to
+            <strong class="text-ink">@(_aiDestination?.ProviderName)</strong> (@(_aiDestination?.Host)).</li>
+        <li>There is no LangNotebook server. Nothing else, such as your vocabulary or other articles, is sent.</li>
+        <li>Your API key stays in this browser and is never saved in backups.</li>
+        <li>The provider handles the text under its own terms, and usage is billed to your account there.</li>
+    </ul>
+    <div class="mt-5 flex justify-end gap-2">
+        <button type="button" class="nt-btn" @onclick="() => _aiNoticeOpen = false">Cancel</button>
+        <button type="button" class="nt-btn nt-btn-primary" @onclick="AcceptAiNoticeAsync">Understood, continue</button>
+    </div>
+</Modal>

@@ -13,7 +13,11 @@ public sealed record AiProvider(
     string Endpoint,
     string DefaultModel,
     string ModelHint,
-    bool KeyRequired = true);
+    bool KeyRequired = true,
+    string KeyUrl = "",
+    bool FreeTier = false,
+    decimal InputPricePerMillion = 0,
+    decimal OutputPricePerMillion = 0);
 
 // The providers (endpoints, default models, hints) and the Anthropic API headers are configuration: the built-in
 // defaults are in AiConfig.CreateDefaults, and wwwroot/config/app.config.json can replace them. Every endpoint listed there must answer a browser CORS preflight, because
@@ -35,7 +39,8 @@ public static class AiProviders
             string.Equals(x.Protocol, "anthropic", StringComparison.OrdinalIgnoreCase)
                 ? AiProtocol.Anthropic
                 : AiProtocol.OpenAiCompatible,
-            x.Endpoint, x.DefaultModel, x.ModelHint, x.KeyRequired)).ToList();
+            x.Endpoint, x.DefaultModel, x.ModelHint, x.KeyRequired, x.KeyUrl, x.FreeTier,
+            x.InputPricePerMillion, x.OutputPricePerMillion)).ToList();
         AnthropicApiVersion = config.Anthropic.ApiVersion;
         AnthropicBetaHeader = config.Anthropic.BetaHeader;
     }
