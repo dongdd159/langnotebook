@@ -1,6 +1,7 @@
 ﻿using LangNotebook.Dto;
 using LangNotebook.Models;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace LangNotebook.Pages;
 
